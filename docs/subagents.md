@@ -1,56 +1,78 @@
-# Subagent System
+# Subagents
 
-#hanami_agent #subagents #rust #async
+The main agent can hand a focused task to a **subagent**. A subagent has its own empty history, its
+own system prompt and a smaller tool list, and it uses the same provider, model and API key as the
+main agent. Only its final answer comes back to the main conversation, which keeps the main
+history short.
 
-Related files:
-- [[../hanami_agent/src/agents.rs|src/agents.rs]]
-- [[../hanami_agent/src/tools/spawn_agent.rs|src/tools/spawn_agent.rs]]
-- [[../hanami_agent/src/tools.rs|src/tools.rs]]
-- [[../hanami_agent/src/main.rs|src/main.rs]]
+Source: [`agents.rs`](../hanami_agent/src/agents.rs) and
+[`tools/spawn_agent.rs`](../hanami_agent/src/tools/spawn_agent.rs).
 
----
+## Built-in subagents
 
-## Overview
+They are defined in the `AGENTS` constant in `agents.rs`.
 
-The subagent system lets the main agent delegate focused tasks (like exploring files or making code edits) to an **isolated subagent** with its own conversation history, custom system prompt, and restricted toolset.
+| Name | Purpose | Intended tools | Max rounds |
+| --- | --- | --- | --- |
+| `explorer` | Read-only: explore files and search the codebase | `read_file`, `get_current_time` | 6 |
+| `coder` | Read, write and edit files, and run commands to finish a coding task | `read_file`, `write_file`, `edit_file`, `run_command`, `get_current_time` | 10 |
 
-```text
-main.rs
-  └─► agents::run ("main", full history, all tools)
-        └─► tools::execute ("create_subagent")
-              └─► spawn_agent::run
-                    └─► Box::pin(agents::run ("explorer" | "coder", fresh history, filtered tools))
+System prompts:
+
+- `explorer`: "You are a codebase explorer subagent. Read files to answer the questions concisely.
+  Do not modify files."
+- `coder`: "You are a coding subagent. Complete the given task using your tools and return a
+  concise summary of what you did."
+
+Neither list contains `create_subagent`, so a subagent is not offered the tool to start more
+subagents.
+
+> [!WARNING]
+> These lists only decide which tool schemas the subagent's model is **shown**. They are not
+> checked when a call runs. See [Known limitations](limitations.md#subagent-tool-lists-are-not-enforced).
+
+## How a subagent runs
+
+1. The main model calls `create_subagent` with `agent` and `user_prompt`. No approval is asked.
+2. `spawn_agent::run()` looks up the `AgentDef` with `agents::find_agent()`.
+3. It clones the parent's `ProviderConfig` and replaces `system_prompt` with the subagent's.
+   Temperature, `top_p`, `top_k`, model and key stay the same.
+4. It filters `tools::specs()` down to the names in `AgentDef.tools`.
+5. It starts a new history containing only `ChatMessage::User(user_prompt)`.
+6. It runs `agents::run()` with the label `explorer` or `coder` and the subagent's `max_rounds`.
+   Tool calls print as `[explorer -> tool] ...` or `[coder -> tool] ...`.
+7. The subagent's final text becomes the output of the `create_subagent` call. If it fails (for
+   example `Ran out of tool rounds`), the main model gets `Subagent '<name>' failed: <error>`
+   instead, and the main turn continues.
+
+The subagent's history is dropped when it finishes.
+
+Tool calls made by a subagent go through the same `tools::execute()`, so the same approval rules
+apply: a `coder` that wants to write a file or run a command asks you first, just like the main
+agent. The approval prompt does not name the subagent; the `[coder -> tool]` line just above it
+does.
+
+## Why `Box::pin`
+
+`agents::run` calls `tools::execute`, which calls `spawn_agent::run`, which calls `agents::run`
+again. An `async fn` that (indirectly) calls itself would have a future of infinite size, so the
+compiler refuses it. Wrapping the inner call in `Box::pin(...)` moves that future to the heap,
+which gives it a known size.
+
+## Adding a subagent
+
+Add an `AgentDef` to `AGENTS` in `agents.rs`:
+
+```rust
+AgentDef {
+    name: "reviewer",
+    description: "Reads code and reports problems without changing anything.",
+    system_prompt: "You are a code review subagent. ...",
+    tools: &["read_file"],
+    max_rounds: 6,
+},
 ```
 
----
+The `create_subagent` schema picks up the new name and description automatically.
 
-## Modules & Responsibilities
-
-### 1. `src/agents.rs`
-Holds the subagent definitions and the shared agent execution loop:
-
-- **`AgentDef`**: Struct describing a subagent preset:
-  - `name`: Identifier passed to `create_subagent` (`"explorer"`, `"coder"`).
-  - `description`: Shown to the parent model in the tool schema.
-  - `system_prompt`: Replaces the parent's system prompt for the subagent's turns.
-  - `tools`: Allowlist of tool names this subagent can call. `"create_subagent"` is excluded so subagents cannot spawn further subagents.
-  - `max_rounds`: Maximum tool-call rounds before stopping.
-- **`AGENTS` & `find_agent(name)`**: Static list of built-in `AgentDef`s and lookup helper.
-- **`run(config, history, tools, label, max_rounds)`**:
-  - Shared loop used by both `main.rs` (`label = "main"`) and subagents (`label = "explorer"` / `"coder"`).
-  - Calls `providers::send()`. On `Reply::Text`, pushes `ChatMessage::Assistant` and returns the final answer. On `Reply::ToolCalls`, prints `[{label} -> tool]`, executes each tool via `tools::execute(call, config)`, records `ToolCalls` + `ToolResult`s, and continues.
-
-### 2. `src/tools/spawn_agent.rs`
-Implements the `"create_subagent"` tool:
-
-- **`spec()`**: Dynamically builds the JSON Schema `enum` of valid agent names from `AGENTS`.
-- **`run(args, parent_config)`**:
-  1. Reads `"agent"` and `"user_prompt"` from `args`.
-  2. Looks up the matching `AgentDef` via `agents::find_agent(agent_name)`.
-  3. Clones `parent_config` (`ProviderConfig`) and replaces `system_prompt` with `agent_def.system_prompt`.
-  4. Filters `tools::specs()` to only the tools listed in `agent_def.tools`.
-  5. Creates a fresh `sub_history = vec![ChatMessage::User(user_prompt)]`.
-  6. Runs `Box::pin(agents::run(...)).await` and returns the subagent's final text reply (or error message) back to the main agent as the tool output.
-
-> [!note] Why `Box::pin` is used in `spawn_agent::run`
-> Because `agents::run` calls `tools::execute`, which calls `spawn_agent::run`, which calls `agents::run`, Rust sees a recursive `async fn` cycle. Wrapping the inner `agents::run` future in `Box::pin(...)` puts it on the heap so the compiler knows the exact size of the `Future` at compile time.
+Loading subagent definitions from files in `.hanami/agents/` is **planned**, not built.

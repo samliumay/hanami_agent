@@ -1,6 +1,5 @@
 pub mod env_config;
 pub mod manual_config;
-
 use crate::providers::ProviderKind;
 
 #[derive(Debug, Clone, Copy, PartialEq)]

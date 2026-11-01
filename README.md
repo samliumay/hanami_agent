@@ -4,47 +4,22 @@
 ![version](https://img.shields.io/badge/version-0.1.0-blue)
 
 A terminal AI agent written from scratch in Rust. You chat with a model, and it can use tools on
-your machine (read and write files, run shell commands) to get things done.
+your machine (read and write files, run shell commands, hand subtasks to subagents) to get things
+done. It works with Anthropic, OpenAI, Google Gemini, DeepSeek, GLM (Z.ai), Moonshot Kimi and a
+local Ollama.
 
+> [!NOTE]
 > **Done with curiosity and Rust.** This is a learning project. The code is full of notes and open
-> questions, and it is not hardened. PRs are very welcome.
+> questions, and it is not hardened. Read [Known limitations](docs/limitations.md) before you point
+> it at anything you care about. PRs are very welcome.
 
-## Features
-
-- Configure interactively in the terminal (`Manual`, with masked API keys) or load from a `.env` file (`Env`, defaulting to `.hanami/.env`).
-- Multi-turn chat with tool calling (up to 10 tool rounds per message).
-- Specialized **subagents** (`explorer` for read-only research, `coder` for making changes) with isolated context and toolsets.
-- `@path/to/file` in a message attaches that file, with path autocomplete.
-- `write_file`, `edit_file`, `run_command`, and reading files outside the workspace ask for your approval before they run.
-- Minimal by design: no web search tool. The model can use `curl` through `run_command` when it
-  needs the web.
-
-## Providers
-
-| Provider                          | Status          |
-| --------------------------------- | --------------- |
-| Google Gemini                     | ✅ chat + tools |
-| Anthropic Claude                  | ✅ chat + tools |
-| OpenAI (Responses API)            | ✅ chat + tools |
-| Ollama (local, `localhost:11434`) | ✅ chat + tools |
-| DeepSeek                          | ✅ chat + tools |
-| GLM (Z.ai)                        | ✅ chat + tools |
-| Moonshot Kimi                     | ✅ chat + tools |
-
-## Tools
-
-| Tool               | What it does                                                          |
-| ------------------ | --------------------------------------------------------------------- |
-| `get_current_time` | Returns the local/UTC date and time                                   |
-| `read_file`        | Reads a text file (free inside the workspace, asks first outside)     |
-| `write_file`       | Creates or overwrites a file (asks first)                             |
-| `edit_file`        | Replaces old text with new text in an existing file (asks first)      |
-| `run_command`      | Runs a shell command, 30 s timeout (asks first)                       |
-| `create_subagent`  | Spawns an isolated subagent (`explorer` or `coder`) for a subtask     |
+> [!IMPORTANT]
+> The project was renamed from "Kuzey Agent". The crate, the binary and the start-up banner are
+> still called `kuzey_agent` / "Kuzey Agent 0.1.0".
 
 ## Quick start
 
-Needs Rust 1.85 or newer ([rustup](https://rustup.rs)).
+Needs Rust 1.88 or newer ([rustup](https://rustup.rs)) on Linux or macOS.
 
 ```bash
 git clone https://github.com/samliumay/hanami_agent.git
@@ -52,33 +27,40 @@ cd hanami_agent/hanami_agent
 cargo run --release
 ```
 
-At startup, Hanami checks whether `.hanami/.env` exists (creating `.hanami/` and an empty `.hanami/.env` on the first run), then asks how you want to configure the session:
+On the first run Hanami creates `.hanami/.env` in the folder you started it from. Pick `Env` to
+keep API keys in that file, or `Manual` to type a key for this session only. Then pick a provider
+and a model and start chatting. Type `/exit` to quit.
 
-- **`Env`**: Reads `.hanami/.env` (or a custom `.env` path) and asks **which provider you want to move with**, showing **`(configured)`** or **`(not configured)`** next to every provider entry. If you choose a provider that is `(not configured)`, Hanami prompts for its API key and saves it into the `.env` file for future runs.
-- **`Manual`**: Prompts for the provider, API key (masked, never stored on disk), and model for this session only.
+Run it in a folder you don't mind changing: the agent can write files and run commands there, after
+asking you.
 
-Lines starting with `[main -> tool]` (or `[explorer -> tool]` / `[coder -> tool]`) show the tools the agent runs. Type `/exit` to quit.
+## Documentation
 
-See [`docs/README.md`](docs/README.md) for an overview of the codebase and module architecture.
+| Doc | What it answers |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Install, build, first run, the `.hanami/.env` flow |
+| [Configuration](docs/configuration.md) | Providers, models, API key variables, model settings |
+| [Architecture](docs/architecture.md) | How one turn flows through the agent loop, providers and tools |
+| [Tools](docs/tools.md) | Every tool, its arguments, and which ones ask for approval |
+| [Subagents](docs/subagents.md) | The `explorer` and `coder` subagents |
+| [Security](docs/security.md) | The approval model, terminal escaping, where keys are stored |
+| [Known limitations](docs/limitations.md) | What is not enforced or checked yet |
+| [Development](docs/development.md) | Build, test, clippy, fmt, CI, minimum Rust version |
+| [Troubleshooting](docs/troubleshooting.md) | Common errors and what to do |
 
-`run_command` uses `sh`, so it works on Linux and macOS but not on Windows yet. Even with the
-approval prompts, it's best to run Hanami Agent in a folder you don't mind changing.
-
-Requests to providers time out after 120 s. GLM uses the standard Z.ai endpoint; GLM Coding Plan
-keys need the `api/coding/paas/v4` URL in `src/providers/glm.rs`.
-
-## Branches
-
-- `main` is always the usable version. Clone this one.
-- `dev` is where new work is tested before it is merged into `main`.
+The full index is [docs/README.md](docs/README.md). Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
-- [x] Basic function calls and the base of the project.
 - [x] Chat loop, tool calling, approval prompts, `@file` mentions
 - [x] Gemini, Claude, OpenAI, Ollama, DeepSeek, GLM and Kimi providers
 - [x] `edit_file` tool
-- [x] Configuration & API keys from `.env` file (`.hanami/.env`)
+- [x] Configuration and API keys from a `.env` file (`.hanami/.env`)
 - [x] Subagent system (`create_subagent` with `explorer` and `coder`)
 - [ ] Dynamic file-based subagent definitions in `.hanami/agents/`
 - [ ] Windows support, streaming responses, better tests
+
+## Branches
+
+`main` is always the usable version; clone this one. New work happens on feature branches and is
+merged into `main` through pull requests.
