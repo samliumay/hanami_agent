@@ -16,7 +16,8 @@ Changes on `main` since 0.1.0. The version in `Cargo.toml` is still `0.1.0`.
 - Configuration from a `.env` file (`Env`), next to the interactive `Manual` mode. On the first
   run `.hanami/.env` is created; a missing key is asked for once and saved.
 - Subagents: the `create_subagent` tool with the built-in `explorer` (read-only) and `coder`
-  subagents, each with its own history, system prompt and tool list.
+  subagents, dynamic custom definitions in `.hanami/agents/*.json`, an interactive `/agents`
+  management command, and runtime enforcement of each subagent's allowed tool list.
 - `read_file` asks before reading outside the start folder or any `.env*` file.
 - `read_file` refuses non-regular files and files over 1 MB.
 - `run_command` output is capped at 20 000 characters each for stdout and stderr.

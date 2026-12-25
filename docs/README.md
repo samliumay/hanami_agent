@@ -47,8 +47,6 @@ hanami_agent/src/
 │   ├── time.rs              # get_current_time
 │   └── write_file.rs        # Creates or overwrites a file
 └── helpers.rs               # @file mentions, path autocomplete, for_terminal()
+    ├── subagent_management.rs      # Subagent runtime, tool enforcement, /agents menu
+    └── subagent_type_management.rs # Built-in + .hanami/agents/*.json subagent definitions
 ```
-
-> [!NOTE]
-> The working tree may contain unfinished modules (for example `src/helpers/`) that are not part
-> of the committed code. These docs describe the committed code on `main`.

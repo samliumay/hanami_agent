@@ -6,18 +6,6 @@ welcome.
 
 ## Security-related
 
-### Subagent tool lists are not enforced
-
-A subagent's `tools` list in [`agents.rs`](../hanami_agent/src/agents.rs) is used only to filter
-the tool schemas sent to the subagent's model (`spawn_agent::run`). `tools::execute()` does not
-know which agent is calling and runs any tool name it recognises.
-
-So if an `explorer` model calls `write_file`, `run_command` or `create_subagent` anyway (by
-hallucinating a name it was not shown, or because injected text told it to), the call runs. The
-normal approval prompt still appears for `write_file`, `edit_file` and `run_command`, so read the
-`[explorer -> tool]` line above the prompt. A `create_subagent` call from a subagent would run
-without a prompt, and nesting has no depth limit beyond each subagent's round limit.
-
 ### `create_subagent` runs without approval
 
 `needs_aproval()` in [`tools.rs`](../hanami_agent/src/tools.rs) has no case for `create_subagent`,
@@ -31,12 +19,6 @@ but each subagent run costs provider calls (up to 6 or 10 rounds) without your s
 with `tokio::fs::write`, which uses the default mode (usually `0644`). API keys in it may be
 readable by other local users. Run `chmod 600 .hanami/.env` yourself. See
 [Security](security.md#where-api-keys-are-stored).
-
-### Some printed text is not escaped
-
-The arguments in the `[label -> tool]` line and error messages printed by `main.rs` do not pass
-through `for_terminal()`. JSON escapes most control characters in the arguments, but not bidi
-characters. See [Security](security.md#terminal-escaping).
 
 ## Provider handling
 

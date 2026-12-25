@@ -4,7 +4,7 @@
 //! run through [`run`], which repeatedly sends the conversation history to the provider
 //! and executes any requested tool calls up to `max_rounds`.
 
-use crate::helpers::for_terminal;
+use crate::helpers::{for_terminal, subagent_management};
 use crate::providers::{self, ChatMessage, ProviderConfig, Reply};
 use crate::tools::{self, ToolSpec};
 
@@ -71,9 +71,16 @@ pub async fn run(
                     println!(
                         "[{label} -> tool] {} {}",
                         for_terminal(&call.name),
-                        call.args
+                        for_terminal(&call.args.to_string())
                     );
-                    let output = tools::execute(call, config).await;
+                    let output = if subagent_management::is_tool_allowed(&call.name, tools) {
+                        tools::execute(call, config).await
+                    } else {
+                        format!(
+                            "Error: tool '{}' is not allowed for agent '{label}'.",
+                            call.name
+                        )
+                    };
                     results.push(ChatMessage::ToolResult {
                         id: call.id.clone(),
                         name: call.name.clone(),

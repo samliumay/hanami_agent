@@ -57,7 +57,7 @@ The full index is [docs/README.md](docs/README.md). Release notes are in [CHANGE
 - [x] `edit_file` tool
 - [x] Configuration and API keys from a `.env` file (`.hanami/.env`)
 - [x] Subagent system (`create_subagent` with `explorer` and `coder`)
-- [ ] Dynamic file-based subagent definitions in `.hanami/agents/`
+- [x] Dynamic file-based subagent definitions in `.hanami/agents/` (`/agents` menu + tool-list enforcement)
 - [ ] Windows support, streaming responses, better tests
 
 ## Branches
