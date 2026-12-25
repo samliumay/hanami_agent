@@ -95,7 +95,7 @@ the list and rebuild.
 | --- | --- | --- |
 | Ollama | `qwen3.8:latest`, `ornith:9b` | [`providers/ollama.rs`](../hanami_agent/src/providers/ollama.rs) |
 | Anthropic | `claude-haiku-4-5-20251001` | [`providers/anthropic.rs`](../hanami_agent/src/providers/anthropic.rs) |
-| Google | `models/gemini-3.8-flash` | [`providers/google.rs`](../hanami_agent/src/providers/google.rs) |
+| Google | `models/gemini-4-carbon`, `models/gemini-4-neon`, `models/gemini-4-hydrogen`, `models/gemini-helium`, `models/gemini-3.8-flash`, `models/gemini-3.7-flash`, `models/gemini-3.6-flash`, `models/gemini-3.5-flash-lite`, `models/gemini-flash-latest`, `models/gemini-flash-lite-latest` | [`providers/google.rs`](../hanami_agent/src/providers/google.rs) |
 | OpenAI | `gpt-6-luna` | [`providers/openai.rs`](../hanami_agent/src/providers/openai.rs) |
 | DeepSeek | `deepseek-flash`, `deepseek-v4-pro` | [`providers/deepseek.rs`](../hanami_agent/src/providers/deepseek.rs) |
 | GLM | `glm-5.3`, `glm-5.2` | [`providers/glm.rs`](../hanami_agent/src/providers/glm.rs) |
