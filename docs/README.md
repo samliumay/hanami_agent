@@ -1,61 +1,52 @@
-# Hanami Agent — Code & Module Documentation
+# Hanami Agent documentation
 
-#hanami_agent #architecture #rust
+Hanami Agent is a terminal AI agent written in Rust. The crate lives in
+[`hanami_agent/`](../hanami_agent) (package name `kuzey_agent`, from the project's old name).
 
-Simple overview of the crate structure in `hanami_agent/src/` and how each module fits together.
+## Docs
 
----
+| Doc | What it answers |
+| --- | --- |
+| [Getting started](getting-started.md) | How do I install, build and run it, and what happens on the first run? |
+| [Configuration](configuration.md) | Which providers and models exist, where API keys go, what `temp` / `top_p` / `top_k` are set to |
+| [Architecture](architecture.md) | How is the crate laid out, and what happens during one turn? |
+| [Tools](tools.md) | What can the model do on my machine, with which arguments, and when am I asked first? |
+| [Subagents](subagents.md) | What are `explorer` and `coder`, and how does `create_subagent` work? |
+| [Security](security.md) | What protects me: approval prompts, terminal escaping, key storage |
+| [Known limitations](limitations.md) | What is not enforced or not checked in the current code? |
+| [Development](development.md) | How do I build, test, lint and format, and what does CI run? |
+| [Troubleshooting](troubleshooting.md) | An error came up. What does it mean? |
 
-## Module Map
+Release notes: [CHANGELOG.md](../CHANGELOG.md).
+
+## Module map
 
 ```text
 hanami_agent/src/
-├── main.rs                    # Entry point: config setup + interactive REPL loop
-├── agents.rs                  # AgentDef presets ("explorer", "coder") + shared agents::run loop
-├── configuration.rs           # ConfigurationStyle enum (Env / Manual) + configure() dispatcher
+├── main.rs                  # Entry point: first-run check, configuration, chat loop
+├── agents.rs                # AgentDef presets (explorer, coder) + the shared agents::run loop
+├── configuration.rs         # ConfigurationStyle (Env / Manual) + configure()
 ├── configuration/
-│   ├── env_config.rs          # Ensures .hanami/ exists and parses KEY=VALUE from .hanami/.env
-│   └── manual_config.rs       # Interactive prompts for provider, API key, and model
-├── providers.rs               # ProviderKind, ProviderConfig, ChatMessage, Reply + send() dispatcher
+│   ├── env_config.rs        # .hanami/.env: first-run template, provider menu, saving keys
+│   └── manual_config.rs     # Prompts for provider, API key (masked) and model
+├── providers.rs             # ProviderKind, ProviderConfig, ChatMessage, Reply + send()
 ├── providers/
-│   ├── anthropic.rs           # Claude Messages API
-│   ├── deepseek.rs            # DeepSeek API (with reasoning_content)
-│   ├── glm.rs                 # Z.ai GLM API
-│   ├── google.rs              # Google Gemini API
-│   ├── kimi.rs                # Moonshot Kimi API
-│   ├── ollama.rs              # Local Ollama API
-│   └── openai.rs              # OpenAI Responses API
-├── tools.rs                   # ToolSpec, ToolCall, approval prompts, and tools::execute()
+│   ├── anthropic.rs         # Anthropic Messages API
+│   ├── deepseek.rs          # DeepSeek Chat Completions (with reasoning_content)
+│   ├── glm.rs               # Z.ai GLM Chat Completions (with reasoning_content)
+│   ├── google.rs            # Google Gemini, through the gemini-rust crate
+│   ├── kimi.rs              # Moonshot Kimi Chat Completions (with reasoning_content)
+│   ├── ollama.rs            # Local Ollama /api/chat
+│   └── openai.rs            # OpenAI Responses API
+├── tools.rs                 # ToolSpec, ToolCall, specs(), approval check, execute()
 ├── tools/
-│   ├── edit_file.rs           # Search-and-replace file editing
-│   ├── read_file.rs           # Safe file reading (free inside workspace, prompts outside)
-│   ├── run_command.rs         # Shell command execution with 30s timeout
-│   ├── spawn_agent.rs         # Spawns isolated subagents ("create_subagent" tool)
-│   ├── time.rs                # Returns current local/UTC time
-│   └── write_file.rs          # Creates or overwrites files
-└── helpers.rs                 # @file mention expansion, autocomplete, terminal sanitization
+│   ├── edit_file.rs         # Exact search-and-replace in an existing file
+│   ├── read_file.rs         # Reads a text file; is_free_to_read() decides about asking
+│   ├── run_command.rs       # sh -c with a 30 s timeout and capped output
+│   ├── spawn_agent.rs       # The create_subagent tool
+│   ├── time.rs              # get_current_time
+│   └── write_file.rs        # Creates or overwrites a file
+└── helpers.rs               # @file mentions, path autocomplete, for_terminal()
+    ├── subagent_management.rs      # Subagent runtime, tool enforcement, /agents menu
+    └── subagent_type_management.rs # Built-in + .hanami/agents/*.json subagent definitions
 ```
-
----
-
-## Topic Guides
-
-- [[configuration|Configuration System (.hanami/.env & Manual Setup)]]
-- [[subagents|Subagent System (agents.rs & spawn_agent.rs)]]
-- [[../questions_and_answers|Rust Study Notes (Questions & Answers)]]
-- [[../fixed_bugs|Fixed Bugs Log]]
-
----
-
-## End-to-End Request Flow
-
-1. **Startup (`main.rs`)**:
-   - Asks the user to choose `Env` or `Manual` via `configuration::configure()`.
-   - Builds `ProviderConfig` and loads all `ToolSpec`s via `tools::specs()`.
-2. **User Turn (`main.rs` -> `agents::run`)**:
-   - Expands any `@file` mentions in the user's message and appends `ChatMessage::User` to `history`.
-   - Calls `agents::run(&provider_details, &mut history, &tool_specs, "main", 10)`.
-3. **Agent Loop (`agents.rs`)**:
-   - Calls `providers::send()` for the chosen provider.
-   - If the model returns `Reply::Text`, pushes `ChatMessage::Assistant` and returns the text.
-   - If the model returns `Reply::ToolCalls`, runs each tool via `tools::execute(call, config)` (asking user approval when required), appends `ToolCalls` + `ToolResult`s to `history`, and loops for the next round.

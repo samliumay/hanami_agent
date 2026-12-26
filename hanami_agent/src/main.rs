@@ -28,6 +28,13 @@ async fn main() {
         }
     }
 
+    if let Err(e) = helpers::subagent_type_management::ensure_agents_dir().await {
+        println!(
+            "Warning: could not initialize '{}': {e}",
+            helpers::subagent_type_management::DEFAULT_AGENTS_DIR
+        );
+    }
+
     let Ok(env_or_manual_config) = Select::new(
         "Will you configure the system by yourself or you will reference the env file.",
         ConfigurationStyle::ALL.to_vec(),
@@ -44,7 +51,7 @@ async fn main() {
 
     let provider_details = ProviderConfig::new(kind, model, api_key);
 
-    let tool_specs = tools::specs();
+    let mut tool_specs = tools::specs();
     let mut history: Vec<ChatMessage> = Vec::new();
 
     loop {
@@ -66,6 +73,14 @@ async fn main() {
             break;
         }
 
+        if input == "/agents" {
+            helpers::subagent_management::manage_interactive();
+            // Refresh tool schemas so any newly created or deleted custom subagent
+            // is immediately visible to the main agent without restarting.
+            tool_specs = tools::specs();
+            continue;
+        }
+
         // Where this turn starts, so a failed turn can be removed completely.
         let turn_start = history.len();
         history.push(ChatMessage::User(expand_mentions(input)));
@@ -76,7 +91,7 @@ async fn main() {
                 println!("{}", for_terminal(&text));
             }
             Err(e) => {
-                println!("Error {e}");
+                println!("Error {}", for_terminal(&e.to_string()));
                 // Drop the whole failed turn so history never ends with a dangling ToolCalls.
                 history.truncate(turn_start);
             }

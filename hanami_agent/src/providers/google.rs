@@ -13,7 +13,18 @@ use serde_json::json;
 use std::time::Duration;
 
 pub(super) fn all_available_models() -> Vec<&'static str> {
-    vec!["models/gemini-3.8-flash"]
+    vec![
+        "models/gemini-4-carbon",
+        "models/gemini-4-neon",
+        "models/gemini-4-hydrogen",
+        "models/gemini-helium",
+        "models/gemini-3.8-flash",
+        "models/gemini-3.7-flash",
+        "models/gemini-3.6-flash",
+        "models/gemini-3.5-flash-lite",
+        "models/gemini-flash-latest",
+        "models/gemini-flash-lite-latest",
+    ]
 }
 
 //What this allows does? Also we need to re-write this when we have time with documentation.

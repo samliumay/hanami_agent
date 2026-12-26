@@ -1,3 +1,5 @@
+pub mod subagent_management;
+pub mod subagent_type_management;
 use inquire::{
     CustomUserError,
     autocompletion::{Autocomplete, Replacement},

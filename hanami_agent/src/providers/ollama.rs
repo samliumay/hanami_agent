@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 pub(super) fn all_available_models() -> Vec<&'static str> {
-    vec!["qwen3.8:latest", "ornith:9b"]
+    vec!["qwen3.8", "qwen3.6"]
 }
 
 pub(super) async fn send(
