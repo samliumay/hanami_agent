@@ -34,6 +34,7 @@ history/
 *.swo
 *~
 .zed/
+.obsidian/
 
 # ---- OS ----
 .DS_Store

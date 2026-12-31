@@ -56,25 +56,17 @@ pub async fn execute(call: &ToolCall, config: &ProviderConfig) -> String {
         // JSON already escapes control characters in args, but not bidi characters,
         // so the question goes through for_terminal too (see helpers.rs).
         let question_of_tool_call =
-            for_terminal(&format!("Allow ? \n{} \n{}", &call.name, &call.args));
+            for_terminal(&format!("Allow ? \n{} \n{}", call.name, call.args));
         let given_choice_to_do_tool_call: Result<&str, InquireError> =
             Select::new(&question_of_tool_call, options_for_tool_call).prompt();
 
-        let answer_of_choice: bool;
-
-        match given_choice_to_do_tool_call {
-            Ok(given_choice_to_do_tool_call) => {
-                if given_choice_to_do_tool_call == "yes" {
-                    answer_of_choice = true;
-                } else {
-                    answer_of_choice = false;
-                }
-            }
+        let answer_of_choice = match given_choice_to_do_tool_call {
+            Ok(choice) => choice == "yes",
             // Ctrl+C / Esc or a terminal problem: treat it as "no".
             Err(_) => {
                 return String::from("Tool Call declined: the approval prompt was cancelled.");
             }
-        }
+        };
         if !answer_of_choice {
             return String::from("Tool Call declined for this tool call.");
         }

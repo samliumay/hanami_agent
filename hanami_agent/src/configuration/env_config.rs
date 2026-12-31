@@ -35,7 +35,7 @@ fn env_key_for(kind: ProviderKind) -> Option<&'static str> {
         ProviderKind::Google => Some("GOOGLE_API_KEY"),
         ProviderKind::OpenAI => Some("OPENAI_API_KEY"),
         ProviderKind::Deepseek => Some("DEEPSEEK_API_KEY"),
-        ProviderKind::GLM => Some("GLM_API_KEY"),
+        ProviderKind::Glm => Some("GLM_API_KEY"),
         ProviderKind::Kimi => Some("KIMI_API_KEY"),
     }
 }

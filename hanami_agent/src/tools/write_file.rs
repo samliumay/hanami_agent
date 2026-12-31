@@ -35,13 +35,14 @@ pub(super) async fn run(args: &Value) -> String{
     };
 
     // Take the folder part of the path ("notes/today.md" -> "notes")
-    // and crate it (and any missing folder above it, so the write
-    // bellow does not fail. None only for paths like "/" with no parent.
-    if let Some(parent) = std::path::Path::new(path).parent(){
-        if let Err(e) = tokio::fs::create_dir_all(parent).await {
-            return format!("Error: could not create folder for '{path}': {e}");
-        }
-    };
+    // and create it (and any missing folders above it) so the write
+    // below does not fail. Skip empty or root-only parents.
+    if let Some(parent) = std::path::Path::new(path).parent()
+        && !parent.as_os_str().is_empty()
+        && let Err(e) = tokio::fs::create_dir_all(parent).await
+    {
+        return format!("Error: could not create folder for '{path}': {e}");
+    }
 
     match tokio::fs::write(path, content).await {
         Ok(()) => format!("Wrote {} bytes to '{path}'", content.len()),

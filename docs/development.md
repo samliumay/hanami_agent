@@ -53,8 +53,7 @@ pull request, on `ubuntu-latest` with the latest stable Rust, inside `hanami_age
 
 > [!NOTE]
 > The formatting step is non-blocking on purpose: the code is not fully `rustfmt`-clean yet, so
-> `cargo fmt --check` currently reports differences. Clippy currently reports a few warnings as
-> well. Neither fails CI.
+> `cargo fmt --check` currently reports differences. It does not fail CI.
 
 `--locked` means `Cargo.lock` must be up to date. If you change dependencies, commit the updated
 `Cargo.lock`.
@@ -86,7 +85,6 @@ the project's old name; renaming it would change the binary name. The module map
 | `gemini-rust` | Google Gemini client |
 | `inquire` | Menus, masked key prompt, `You:` prompt with autocomplete |
 | `chrono` | `get_current_time` |
-| `ignore`, `fuzzy-matcher` | Declared in `Cargo.toml` but not used by the code yet |
 
 ## Releases
 

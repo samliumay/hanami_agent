@@ -16,7 +16,7 @@ pub enum ProviderKind {
     Google,
     OpenAI,
     Deepseek,
-    GLM,
+    Glm,
     Kimi,
 }
 
@@ -27,7 +27,7 @@ impl ProviderKind {
         Self::Google,
         Self::OpenAI,
         Self::Deepseek,
-        Self::GLM,
+        Self::Glm,
         Self::Kimi,
     ];
 
@@ -39,7 +39,7 @@ impl ProviderKind {
             Self::Google => google::all_available_models(),
             Self::OpenAI => openai::all_available_models(),
             Self::Deepseek => deepseek::all_available_models(),
-            Self::GLM => glm::all_available_models(),
+            Self::Glm => glm::all_available_models(),
             Self::Kimi => kimi::all_available_models(),
         }
     }
@@ -64,7 +64,7 @@ impl std::fmt::Display for ProviderKind {
             Self::Google => "google",
             Self::OpenAI => "openai",
             Self::Deepseek => "deepseek",
-            Self::GLM => "glm",
+            Self::Glm => "glm",
             Self::Kimi => "kimi",
         };
         write!(f, "{name}")
@@ -133,7 +133,7 @@ pub async fn send(
         ProviderKind::OpenAI => openai::send(config, history, tools).await,
         ProviderKind::Anthropic => anthropic::send(config, history, tools).await,
         ProviderKind::Deepseek => deepseek::send(config, history, tools).await,
-        ProviderKind::GLM => glm::send(config, history, tools).await,
+        ProviderKind::Glm => glm::send(config, history, tools).await,
         ProviderKind::Kimi => kimi::send(config, history, tools).await,
     }
 }
